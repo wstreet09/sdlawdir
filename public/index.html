@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SD Attorneys — San Diego Lawyer Directory</title>
+  <meta name="description" content="Find the right San Diego attorney for your legal needs. Browse by practice area or search our directory of qualified lawyers.">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="site-header">
+    <div class="container-wide header-inner">
+      <div class="logo" onclick="router.navigate('/')">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L2 7 L12 12 L22 7 Z"/><path d="M2 17 L12 22 L22 17"/><path d="M2 12 L12 17 L22 12"/></svg>
+        </div>
+        <span>SD Attorneys</span>
+      </div>
+
+      <nav>
+        <ul class="nav-links">
+          <li class="nav-dropdown">
+            <button><i data-lucide="grid-3x3" style="width:16px;height:16px"></i> Practice Areas <i data-lucide="chevron-down" style="width:14px;height:14px"></i></button>
+            <div class="nav-dropdown-menu" id="nav-categories"></div>
+          </li>
+          <li><a href="/search" onclick="event.preventDefault(); document.querySelector('.hero-search input, .nav-search-form input')?.focus()"><i data-lucide="search" style="width:16px;height:16px"></i> Search</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <form class="nav-search-form" onsubmit="event.preventDefault(); router.navigate('/search?q=' + encodeURIComponent(this.querySelector('input').value))">
+          <input type="text" placeholder="Search attorneys..." aria-label="Search">
+          <button type="submit"><i data-lucide="search" style="width:16px;height:16px"></i></button>
+        </form>
+        <div id="header-auth">
+          <button class="btn btn-ghost" onclick="showModal('login')">Log In</button>
+          <a class="btn btn-primary" href="/dashboard/new" onclick="event.preventDefault(); requireAuth(() => router.navigate('/dashboard/new'))">
+            <i data-lucide="plus" style="width:16px;height:16px"></i> <span>Add Listing</span>
+          </a>
+        </div>
+      </div>
+
+      <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('show')">
+        <i data-lucide="menu" style="width:24px;height:24px"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <main id="app"></main>
+
+  <!-- ═══ FOOTER ═══ -->
+  <footer class="site-footer" id="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <div class="logo-icon" style="width:32px;height:32px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L2 7 L12 12 L22 7 Z"/><path d="M2 17 L12 22 L22 17"/><path d="M2 12 L12 17 L22 12"/></svg>
+            </div>
+            SD Attorneys
+          </div>
+          <p>San Diego's premier lawyer directory. Find qualified attorneys across 15+ practice areas to handle your legal needs with confidence.</p>
+          <div class="footer-social">
+            <a href="#" aria-label="Facebook"><i data-lucide="facebook" style="width:16px;height:16px"></i></a>
+            <a href="#" aria-label="Twitter"><i data-lucide="twitter" style="width:16px;height:16px"></i></a>
+            <a href="#" aria-label="LinkedIn"><i data-lucide="linkedin" style="width:16px;height:16px"></i></a>
+          </div>
+        </div>
+        <div class="footer-links">
+          <h4>Directory</h4>
+          <ul>
+            <li><a href="/" onclick="event.preventDefault(); router.navigate('/')">Home</a></li>
+            <li><a href="/search" onclick="event.preventDefault(); router.navigate('/search?q=')">Browse All</a></li>
+            <li><a href="/dashboard/new" onclick="event.preventDefault(); requireAuth(() => router.navigate('/dashboard/new'))">Add a Listing</a></li>
+          </ul>
+        </div>
+        <div class="footer-links">
+          <h4>Account</h4>
+          <ul>
+            <li><a href="/dashboard" onclick="event.preventDefault(); requireAuth(() => router.navigate('/dashboard'))">Dashboard</a></li>
+            <li><a href="#" onclick="event.preventDefault(); showModal('login')">Log In</a></li>
+            <li><a href="#" onclick="event.preventDefault(); showModal('register')">Register</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="footer-disclaimer">
+          This directory is a listing service. Inclusion does not constitute an endorsement. Listings may be paid placements. Verify credentials independently before hiring an attorney.
+        </div>
+        <div>&copy; 2026 SD Attorneys. All rights reserved.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══ AUTH MODALS ═══ -->
+  <div class="modal-overlay" id="modal-login" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Welcome Back</h2>
+        <button class="modal-close" onclick="closeModals()"><i data-lucide="x" style="width:20px;height:20px"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-input" name="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" name="password" required placeholder="Enter your password">
+          </div>
+          <div class="form-error" id="login-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px">Log In</button>
+          <div class="form-footer">
+            Don't have an account? <a href="#" onclick="event.preventDefault(); showModal('register')">Register</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-register" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Create Account</h2>
+        <button class="modal-close" onclick="closeModals()"><i data-lucide="x" style="width:20px;height:20px"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="register-form" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" name="name" required placeholder="John Doe">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-input" name="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" name="password" required minlength="6" placeholder="At least 6 characters">
+          </div>
+          <div class="form-error" id="register-error"></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px">Create Account</button>
+          <div class="form-footer">
+            Already have an account? <a href="#" onclick="event.preventDefault(); showModal('login')">Log In</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TOAST CONTAINER ═══ -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

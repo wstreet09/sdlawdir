@@ -1,0 +1,7 @@
+node_modules/
+directory.db
+directory.db-shm
+directory.db-wal
+uploads/
+.env
+.DS_Store
