@@ -1,51 +1,51 @@
-const { createClient } = require('@libsql/client');
+const { neon } = require('@neondatabase/serverless');
 
-const db = createClient({
-  url: process.env.TURSO_DATABASE_URL || 'file:directory.db',
-  authToken: process.env.TURSO_AUTH_TOKEN
-});
+const sql = neon(process.env.DATABASE_URL);
 
-// Helper to match better-sqlite3 API style
-// Returns { all, get, run } methods that return promises
-function prepare(sql) {
+// Helper that mimics the prepare().all/get/run pattern
+function prepare(query) {
   return {
     async all(...params) {
-      const result = await db.execute({ sql, args: params });
-      return result.rows;
+      const result = await sql(query, params);
+      return result;
     },
     async get(...params) {
-      const result = await db.execute({ sql, args: params });
-      return result.rows[0] || null;
+      const result = await sql(query, params);
+      return result[0] || null;
     },
     async run(...params) {
-      const result = await db.execute({ sql, args: params });
-      return { lastInsertRowid: Number(result.lastInsertRowid), changes: result.rowsAffected };
+      const result = await sql(query, params);
+      return { lastInsertRowid: result[0]?.id || null, changes: result.length };
     }
   };
 }
 
 async function initDb() {
-  await db.executeMultiple(`
+  await sql`
     CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
       name TEXT NOT NULL,
       role TEXT DEFAULT 'user',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
 
+  await sql`
     CREATE TABLE IF NOT EXISTS categories (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       name TEXT UNIQUE NOT NULL,
       slug TEXT UNIQUE NOT NULL,
       description TEXT,
       icon TEXT
-    );
+    )
+  `;
 
+  await sql`
     CREATE TABLE IF NOT EXISTS listings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
       name TEXT NOT NULL,
       firm_name TEXT,
       slug TEXT UNIQUE NOT NULL,
@@ -60,34 +60,35 @@ async function initDb() {
       photo TEXT,
       tier TEXT DEFAULT 'free',
       status TEXT DEFAULT 'pending',
-      featured_until DATETIME,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id)
-    );
+      featured_until TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
 
+  await sql`
     CREATE TABLE IF NOT EXISTS listing_categories (
-      listing_id INTEGER NOT NULL,
-      category_id INTEGER NOT NULL,
-      PRIMARY KEY (listing_id, category_id),
-      FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE,
-      FOREIGN KEY (category_id) REFERENCES categories(id)
-    );
+      listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+      category_id INTEGER NOT NULL REFERENCES categories(id),
+      PRIMARY KEY (listing_id, category_id)
+    )
+  `;
 
+  await sql`
     CREATE TABLE IF NOT EXISTS ads (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       title TEXT NOT NULL,
       image_url TEXT,
       link_url TEXT,
       placement TEXT DEFAULT 'sidebar',
-      active INTEGER DEFAULT 1,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
+      active BOOLEAN DEFAULT true,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
 
   // Seed categories if empty
-  const catCount = await db.execute('SELECT COUNT(*) as count FROM categories');
-  if (Number(catCount.rows[0].count) === 0) {
+  const catCount = await sql`SELECT COUNT(*) as count FROM categories`;
+  if (Number(catCount[0].count) === 0) {
     const categories = [
       ['Personal Injury', 'personal-injury', 'Find experienced personal injury attorneys to help with accident claims, slip and fall cases, and more.', 'shield'],
       ['Business', 'business', 'Business attorneys for contracts, formation, disputes, and corporate legal matters.', 'briefcase'],
@@ -106,12 +107,9 @@ async function initDb() {
       ['Social Security', 'social-security', 'Attorneys for Social Security disability claims and appeals.', 'id-card'],
     ];
     for (const [name, slug, description, icon] of categories) {
-      await db.execute({
-        sql: 'INSERT INTO categories (name, slug, description, icon) VALUES (?, ?, ?, ?)',
-        args: [name, slug, description, icon]
-      });
+      await sql`INSERT INTO categories (name, slug, description, icon) VALUES (${name}, ${slug}, ${description}, ${icon})`;
     }
   }
 }
 
-module.exports = { db, prepare, initDb };
+module.exports = { sql, prepare, initDb };

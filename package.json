@@ -12,6 +12,7 @@
   "type": "commonjs",
   "dependencies": {
     "@libsql/client": "^0.17.0",
+    "@neondatabase/serverless": "^1.0.2",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",
     "express": "^5.2.1",
